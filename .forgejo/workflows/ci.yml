@@ -1,0 +1,145 @@
+# Check e immagini di ogni PR. I tag pr-N sono isolati: latest non si tocca mai da qui.
+#
+# Divisione dei ruoli:
+#  - gate deterministici (ruff, bandit, gitleaks, trivy) -> BLOCCANO il merge
+#  - review LLM -> CONSIGLIA soltanto: e' aggirabile con una prompt injection scritta
+#    nel diff e non e' deterministica, quindi non decide lei se una PR puo' passare.
+# Le action seguono @main e non sono pinnate a SHA: le PR su ci-templates non passano
+# a caso, le action cambiano spesso, e in una LAN dove l'unico che scrive sui repo e'
+# Filippo il pin costava manutenzione senza guadagno reale.
+name: CI (PR)
+
+on:
+  pull_request:
+    branches:
+      - main
+
+env:
+  FRONTEND_VERSION: v0.1.11
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # BE e BOT hanno due requirements.txt separati: una passata per componente.
+      # test-command vuoto perche' il repo non ha una suite pytest: gli script
+      # backend/app/test_*.py sono script di sviluppo e pytest li raccoglierebbe
+      # eseguendoli come test.
+      - name: Lint, security e test (BE)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/python-check@main
+        with:
+          requirements: backend/requirements.txt
+          lint-paths: backend
+          bandit-targets: backend
+          test-command: ""
+
+      - name: Lint, security e test (BOT)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/python-check@main
+        with:
+          requirements: bot/requirements.txt
+          lint-paths: bot
+          bandit-targets: bot
+          test-command: ""
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Secrets scan (gitleaks)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/secrets-scan@main
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Security scan (trivy)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/security-scan@main
+
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # continue-on-error: un guasto tecnico della review (chiave assente, quota,
+      # endpoint giu') non deve fermare la pipeline. Se la review non gira, il merge
+      # lo decide comunque una persona guardando i gate verdi.
+      - name: Review bug (consiglia soltanto)
+        continue-on-error: true
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/llm-review@main
+        with:
+          profile: bugs
+          scope: diff
+          fail-on: none
+          gateway-key: ${{ secrets.OPENCODE_API_KEY }}
+
+      - name: Review sicurezza (consiglia soltanto)
+        continue-on-error: true
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/llm-review@main
+        with:
+          profile: security
+          exposure: lan
+          scope: diff
+          fail-on: none
+          gateway-key: ${{ secrets.OPENCODE_API_KEY }}
+
+  # Una immagine per componente, tutte sullo stesso nome immagine (il repo ne ha uno
+  # solo, interesting-items) e distinte dal prefisso di servizio nel tag.
+  # Il token magico `sha` dell'action vale solo se il tag e' esattamente "sha", quindi
+  # lo sha corto lo calcoliamo prima e lo passiamo prefissato.
+  image-backend:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sha corto
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Build e push backend (pr-N + sha)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/docker-build-push@main
+        with:
+          image: filippogrande/interesting-items
+          context: ./backend
+          dockerfile: ./backend/Dockerfile
+          tags: "backend-pr-${{ github.event.pull_request.number }},backend-sha-${{ env.SHORT_SHA }}"
+          username: ${{ secrets.DOCKERHUB_USER }}
+          token: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  image-bot:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sha corto
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Build e push bot (pr-N + sha)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/docker-build-push@main
+        with:
+          image: filippogrande/interesting-items
+          context: ./bot
+          dockerfile: ./bot/Dockerfile
+          tags: "bot-pr-${{ github.event.pull_request.number }},bot-sha-${{ env.SHORT_SHA }}"
+          username: ${{ secrets.DOCKERHUB_USER }}
+          token: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  image-frontend:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sha corto
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Versione FE nel contesto di build
+        run: echo "VITE_APP_VERSION=${{ env.FRONTEND_VERSION }}" > frontend/.env
+      - name: Build e push frontend (pr-N + sha)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/docker-build-push@main
+        with:
+          image: filippogrande/interesting-items
+          context: ./frontend
+          dockerfile: ./frontend/Dockerfile
+          tags: "frontend-pr-${{ github.event.pull_request.number }},frontend-sha-${{ env.SHORT_SHA }}"
+          extra-build-args: --build-arg VITE_APP_VERSION=${{ env.FRONTEND_VERSION }}
+          username: ${{ secrets.DOCKERHUB_USER }}
+          token: ${{ secrets.DOCKERHUB_TOKEN }}
