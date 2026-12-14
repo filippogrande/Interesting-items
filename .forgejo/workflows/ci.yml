@@ -24,24 +24,34 @@ jobs:
       - uses: actions/checkout@v7
 
       # BE e BOT hanno due requirements.txt separati: una passata per componente.
+      #
+      # `requirements: ""` e' voluto, non una scorciatoia: il BE pinna SQLAlchemy 2.1.x,
+      # che richiede Python >=3.11, mentre il python3 del runner e' piu' vecchio e pip
+      # scarta TUTTE le 2.1.x ("Could not find a version that satisfies
+      # SQLAlchemy==2.1.6"). Le dipendenze vere le valida il job immagine, che builda
+      # su Python 3.12 (playwright/python:v1.63.0-noble): qui servono solo ruff e
+      # bandit, che lavorano sull'AST e non importano niente.
+      #
       # test-command vuoto perche' il repo non ha una suite pytest: gli script
       # backend/app/test_*.py sono script di sviluppo e pytest li raccoglierebbe
-      # eseguendoli come test.
+      # eseguendoli come test (scraping reale).
       - name: Lint, security e test (BE)
         uses: http://10.0.0.5:8300/Filippo/ci-templates/python-check@main
         with:
-          requirements: backend/requirements.txt
+          requirements: ""
           lint-paths: backend
           bandit-targets: backend
           test-command: ""
+          extra-packages: ruff bandit
 
       - name: Lint, security e test (BOT)
         uses: http://10.0.0.5:8300/Filippo/ci-templates/python-check@main
         with:
-          requirements: bot/requirements.txt
+          requirements: ""
           lint-paths: bot
           bandit-targets: bot
           test-command: ""
+          extra-packages: ruff bandit
 
   secrets:
     runs-on: ubuntu-latest

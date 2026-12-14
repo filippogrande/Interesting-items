@@ -16,22 +16,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Vedi ci.yml: BE e BOT hanno requirements separati e il repo non ha suite pytest.
+      # Vedi ci.yml: BE e BOT hanno requirements separati, il repo non ha suite pytest
+      # e le dipendenze non si installano sul python del runner (SQLAlchemy 2.1.x vuole
+      # Python >=3.11): le valida il job immagine.
       - name: Lint, security e test (BE)
         uses: http://10.0.0.5:8300/Filippo/ci-templates/python-check@main
         with:
-          requirements: backend/requirements.txt
+          requirements: ""
           lint-paths: backend
           bandit-targets: backend
           test-command: ""
+          extra-packages: ruff bandit
 
       - name: Lint, security e test (BOT)
         uses: http://10.0.0.5:8300/Filippo/ci-templates/python-check@main
         with:
-          requirements: bot/requirements.txt
+          requirements: ""
           lint-paths: bot
           bandit-targets: bot
           test-command: ""
+          extra-packages: ruff bandit
 
   image-backend:
     runs-on: ubuntu-latest
