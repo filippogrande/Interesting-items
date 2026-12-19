@@ -1,4 +1,4 @@
-FROM node:24-alpine AS builder
+FROM node:24.24.0-alpine AS builder
 WORKDIR /app
 ARG VITE_APP_VERSION
 COPY package*.json ./
