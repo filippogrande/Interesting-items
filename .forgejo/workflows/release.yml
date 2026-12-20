@@ -1,0 +1,95 @@
+# Gira sul merge in main: e' QUI che si pubblica latest, con le due architetture.
+# Multi-arch solo in release: sulle PR si builda solo amd64, che dimezza i tempi.
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  FRONTEND_VERSION: v0.1.11
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Vedi ci.yml: BE e BOT hanno requirements separati, il repo non ha suite pytest
+      # e le dipendenze non si installano sul python del runner (SQLAlchemy 2.1.x vuole
+      # Python >=3.11): le valida il job immagine.
+      - name: Lint, security e test (BE)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/python-check@main
+        with:
+          requirements: ""
+          lint-paths: backend
+          bandit-targets: backend
+          test-command: ""
+          extra-packages: ruff bandit
+
+      - name: Lint, security e test (BOT)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/python-check@main
+        with:
+          requirements: ""
+          lint-paths: bot
+          bandit-targets: bot
+          test-command: ""
+          extra-packages: ruff bandit
+
+  image-backend:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sha corto
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Build e push backend (latest + sha, amd64+arm64)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/docker-build-push@main
+        with:
+          image: filippogrande/interesting-items
+          context: ./backend
+          dockerfile: ./backend/Dockerfile
+          tags: "backend-latest,backend-sha-${{ env.SHORT_SHA }}"
+          platforms: linux/amd64,linux/arm64
+          username: ${{ secrets.DOCKERHUB_USER }}
+          token: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  image-bot:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sha corto
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Build e push bot (latest + sha, amd64+arm64)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/docker-build-push@main
+        with:
+          image: filippogrande/interesting-items
+          context: ./bot
+          dockerfile: ./bot/Dockerfile
+          tags: "bot-latest,bot-sha-${{ env.SHORT_SHA }}"
+          platforms: linux/amd64,linux/arm64
+          username: ${{ secrets.DOCKERHUB_USER }}
+          token: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  image-frontend:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sha corto
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Versione FE nel contesto di build
+        run: echo "VITE_APP_VERSION=${{ env.FRONTEND_VERSION }}" > frontend/.env
+      - name: Build e push frontend (latest + sha, amd64+arm64)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/docker-build-push@main
+        with:
+          image: filippogrande/interesting-items
+          context: ./frontend
+          dockerfile: ./frontend/Dockerfile
+          tags: "frontend-latest,frontend-sha-${{ env.SHORT_SHA }}"
+          platforms: linux/amd64,linux/arm64
+          extra-build-args: --build-arg VITE_APP_VERSION=${{ env.FRONTEND_VERSION }}
+          username: ${{ secrets.DOCKERHUB_USER }}
+          token: ${{ secrets.DOCKERHUB_TOKEN }}
