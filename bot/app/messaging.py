@@ -4,7 +4,7 @@ Tutta la policy "cosa scriviamo all'utente" sta qui: il worker e gli handler
 decidono *quando* notificare, questo modulo decide *cosa* dire (e può decidere
 di non dire niente ritornando None o una lista vuota).
 """
-from .scrapers import OK, ERROR
+from .scrapers import OK, NOT_FOUND
 
 
 def _queue_label(site, size):
