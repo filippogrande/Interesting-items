@@ -16,7 +16,7 @@ if not xml_files:
 
 for xf in xml_files:
     try:
-        tree = ET.parse(xf)
+        tree = ET.parse(xf)  # nosec B314 - XML locali prodotti dal nostro scraper, non input arbitrario
         root = tree.getroot()
         pid = root.findtext('id') or ''
         url = root.findtext('url') or ''

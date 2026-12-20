@@ -6,7 +6,7 @@ def download_html(url: str, out_dir: str = "tmp"):
     os.makedirs(out_dir, exist_ok=True)
     response = requests.get(url, headers={
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    })
+    }, timeout=30)
     response.raise_for_status()
     parsed = urlparse(url)
     # Usa solo path e query per il nome file, sostituendo / e ?
