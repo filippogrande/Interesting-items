@@ -1,0 +1,20 @@
+# Configurazione ruff del repo.
+#
+# Perche' esiste: senza configurazione il set di regole e' quello di DEFAULT della
+# versione di ruff installata nel runner, e i default cambiano da release a release.
+# Il gate `check` non sarebbe deterministico: lo stesso commit potrebbe dare esito
+# diverso a mesi di distanza. Qui il set e' fissato esplicitamente.
+#
+# Set scelto: il default storico di ruff (E4, E7, E9, F) = errori di sintassi,
+# import/variabili inutilizzati, nomi ambigui, confronti sospetti (`== None`, ...).
+# NON e' un set esteso: le regole di modernizzazione dello stile (UP: Optional ->
+# `| None`, List -> list, import non ordinati) su questo codice darebbero ~154
+# segnalazioni puramente cosmetiche, che non aprono nessun bug. Se si vorranno,
+# vanno in una PR di pulizia dedicata, non in questo gate.
+[tool.ruff]
+# Python piu' vecchio fra i due componenti: l'immagine BOT e'
+# playwright/python:v1.63.0-jammy (Python 3.10), il BE e' su 3.12.
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

@@ -20,7 +20,7 @@ from .durations import (
     estimate_remaining_seconds,
     format_duration,
 )
-from .scrapers import OK, NOT_FOUND, ERROR
+from .scrapers import OK, ERROR
 
 logger = logging.getLogger(__name__)
 
