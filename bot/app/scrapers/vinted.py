@@ -264,7 +264,7 @@ def scrape_vinted(url: str):
         try:
             resp = requests.get(img_url, stream=True, timeout=20)
             if resp.status_code == 200:
-                hasher = hashlib.sha1()
+                hasher = hashlib.sha1(usedforsecurity=False)
                 chunks = []
                 for chunk in resp.iter_content(8192):
                     if not chunk:

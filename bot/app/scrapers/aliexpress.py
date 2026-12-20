@@ -391,7 +391,7 @@ def process_saved_html(html: str, pid: str, url: str, images_dir: str, xml_path:
 
                 resp = requests.get(img_url, stream=True, timeout=20, headers=headers)
                 if resp.status_code == 200:
-                    hasher = hashlib.sha1()
+                    hasher = hashlib.sha1(usedforsecurity=False)
                     chunks = []
                     for chunk in resp.iter_content(8192):
                         if not chunk:
