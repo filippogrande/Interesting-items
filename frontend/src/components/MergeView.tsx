@@ -217,7 +217,10 @@ function MergeEditor({
     }
   };
 
-  const rowStyle: React.CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 };
+  // repeat(2, minmax(0, 1fr)): con "1fr 1fr" il minimo di ogni traccia e' il
+  // min-content, quindi un titolo/descrizione lungo allargava quella meta' e il
+  // testo usciva dalla zona a lui dedicata.
+  const rowStyle: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 18 };
 
   return (
     <>
@@ -232,9 +235,9 @@ function MergeEditor({
 
       <div style={rowStyle}>
         {/* Colonna sinistra = prodotto MAIN */}
-        <div className="panel" style={{ minHeight: 0, padding: 16 }}>
+        <div className="panel" style={{ minHeight: 0, padding: 16, minWidth: 0 }}>
           <div className="panel-header"><h3>Main</h3><span className="muted">Sinistra</span></div>
-          <div style={{ display: "grid", gap: 12 }}>
+          <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
             {scalarFields.map(({ field, label }) => (
               <div key={field} style={{ display: "grid", gap: 4 }}>
                 <div style={labelStyle}>{label}</div>
@@ -243,7 +246,7 @@ function MergeEditor({
                   style={{ textAlign: "left", alignItems: "center", gap: 6, color: "#fff" }}
                   onClick={() => setMergeDraft((c: any) => ({ ...c, [field]: selected?.[field] ?? "" }))}
                 >
-                  <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selected?.[field] || "—"}</span>
+                  <span style={{ flex: 1, minWidth: 0, whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{selected?.[field] || "—"}</span>
                 </button>
               </div>
             ))}
@@ -261,9 +264,9 @@ function MergeEditor({
         </div>
 
         {/* Colonna destra = prodotto DA MERGIARE */}
-        <div className="panel" style={{ minHeight: 0, padding: 16 }}>
+        <div className="panel" style={{ minHeight: 0, padding: 16, minWidth: 0 }}>
           <div className="panel-header"><h3>Da mergiare</h3><span className="muted">Destra</span></div>
-          <div style={{ display: "grid", gap: 12 }}>
+          <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
             {scalarFields.map(({ field, label }) => (
               <div key={field} style={{ display: "grid", gap: 4 }}>
                 <div style={labelStyle}>{label}</div>
@@ -272,7 +275,7 @@ function MergeEditor({
                   style={{ textAlign: "left", alignItems: "center", gap: 6, color: "#fff" }}
                   onClick={() => setMergeDraft((c: any) => ({ ...c, [field]: mergeCandidateDetail?.[field] ?? "" }))}
                 >
-                  <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{mergeCandidateDetail?.[field] || "—"}</span>
+                  <span style={{ flex: 1, minWidth: 0, whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{mergeCandidateDetail?.[field] || "—"}</span>
                 </button>
               </div>
             ))}
@@ -293,7 +296,7 @@ function MergeEditor({
       {/* Campo modificabile per il valore scelto */}
       <div className="editing-panel">
         <h4 style={{ marginTop: 0, marginBottom: 12 }}>Valori finali — modifica se vuoi</h4>
-        <div style={{ display: "grid", gap: 12 }}>
+        <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
           {scalarFields.map(({ field, label }) => (
             <div key={field} style={{ display: "grid", gap: 4 }}>
               <div style={labelStyle}>{label}</div>
