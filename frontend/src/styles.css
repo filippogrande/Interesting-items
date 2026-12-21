@@ -191,13 +191,20 @@ a {
 
 .layout {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  /* 50/50 netto. Prima era 1.1fr 1fr e senza minmax(0, ...) la colonna sinistra
+     poteva allargarsi oltre la sua quota quando il contenuto aveva un min-content
+     grande (descrizioni lunghe nelle card): la destra si restringeva e il rapporto
+     diventava ~2/3 - 1/3. Con minmax(0, ...) le due quote restano quelle dichiarate. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
 .panel {
   padding: 20px;
   min-height: 680px;
+  /* Senza min-width:0 un figlio di griglia non scende sotto il proprio min-content:
+     e' il motivo per cui il contenuto usciva dalla colonna (vista Merge). */
+  min-width: 0;
 }
 
 .detail-panel {
@@ -302,6 +309,7 @@ select optgroup { color: #94a3b8; }
   text-align: left;
   cursor: pointer;
   width: 100%;
+  min-width: 0;
   color: inherit;
 }
 
@@ -344,6 +352,26 @@ select optgroup { color: #94a3b8; }
 .panel h2,
 .panel h4 {
   margin: 0;
+}
+
+/* Nelle card (lista, merge) il testo lungo non deve allargare la colonna:
+   si spezza su qualunque punto e la descrizione si ferma a 2 righe.
+   Copre anche #10 "testi troppo lunghi nell'elenco". */
+.product-card-body {
+  min-width: 0;
+}
+
+.product-card-body h3,
+.product-card-body p {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.product-card-body p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .product-card-topline,

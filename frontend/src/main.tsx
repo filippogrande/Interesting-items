@@ -151,7 +151,9 @@ function App() {
           <h1>Interesting Items</h1>
         </div>
         <nav className="app-nav">
-          <button className={`button ${view === "dashboard" ? "primary" : "secondary"}`} onClick={() => setView("dashboard")}>Dashboard</button>
+          {/* Dashboard = elenco completo: entrando da qui si azzera il filtro tag,
+              che appartiene alla vista Tags, altrimenti resterebbe applicato. */}
+          <button className={`button ${view === "dashboard" ? "primary" : "secondary"}`} onClick={() => { setView("dashboard"); setSelectedTagId(""); }}>Dashboard</button>
           <button className={`button ${view === "tags" ? "primary" : "secondary"}`} onClick={() => setView("tags")}>Tags</button>
           <button className={`button ${view === "sources" ? "primary" : "secondary"}`} onClick={() => setView("sources")}>Sources</button>
           <button className={`button ${view === "merge" ? "primary" : "secondary"}`} onClick={() => setView("merge")}>Merge</button>

@@ -107,8 +107,14 @@ function MergeChooser({
   loadDetail: (id: number) => void;
   loadMergeCandidate: (id: number) => void;
 }) {
-  const mainList = filteredProducts.filter((p) => p.id !== mergeCandidateDetail?.id);
-  const candidateList = filteredProducts.filter((p) => p.id !== selected?.id);
+  // Le due card pinnate in cima sono i prodotti gia' scelti: vanno esclusi da
+  // ENTRAMBI gli elenchi. Prima ognuna escludeva solo l'altra, quindi il prodotto
+  // scelto restava in lista e sembrava duplicato di se stesso.
+  const pinnedIds = [selected?.id, mergeCandidateDetail?.id].filter(
+    (id): id is number => typeof id === "number",
+  );
+  const mainList = filteredProducts.filter((p) => !pinnedIds.includes(p.id));
+  const candidateList = filteredProducts.filter((p) => !pinnedIds.includes(p.id));
   return (
     <>
       <div style={{ marginBottom: 16 }}>
