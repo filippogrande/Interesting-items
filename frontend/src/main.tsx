@@ -67,13 +67,24 @@ function App() {
     void loadProducts(selectedTagId as any, selectedSourceSite, excludeTagIds, true);
   }, [selectedTagId, selectedSourceSite, excludeTagIds]);
 
-  // Ricarica i prodotti ogni volta che si entra nella vista merge, così i prodotti
-  // eliminati/mergiati in precedenza non restano visibili (dati freschi).
-  useEffect(() => {
-    if (view === "merge") {
-      void loadProducts(selectedTagId as any, selectedSourceSite, excludeTagIds, true);
-    }
-  }, [view]);
+  /**
+   * Entra in una vista "pulita" (Dashboard, Merge): azzera TUTTI i filtri
+   * (tag, sito, tag esclusi, ricerca) e ricarica UNA sola volta.
+   *
+   * Se i filtri erano attivi, a ricaricare e' l'useEffect qui sopra: parte dopo il
+   * render, quindi con i filtri gia' azzerati -> niente primo caricamento filtrato
+   * seguito dal reset. Se erano gia' puliti nessuno stato cambia e l'effetto non
+   * partirebbe: in quel caso la load la facciamo qui (dati freschi, es. ingresso in Merge).
+   *
+   * Prima l'ingresso in Merge aveva un suo useEffect su [view] che rifaceva la load:
+   * rimosso, ora la carica e' una sola anche li'.
+   */
+  const goToCleanView = (next: "dashboard" | "merge") => {
+    const hadFilters = selectedTagId !== "" || selectedSourceSite !== "" || excludeTagIds.length > 0;
+    resetFilters();
+    setView(next);
+    if (!hadFilters) void loadProducts("", "", [], true);
+  };
 
   const toggleProductTag = async (productId: number, tagId: number, shouldAdd: boolean) => {
     try {
@@ -99,7 +110,7 @@ function App() {
 
   const toggleExcludeTag = (tagId: number) => setExcludeTagIds((c) => c.includes(tagId) ? c.filter((id) => id !== tagId) : [...c, tagId]);
   const clearExcludeTags = () => setExcludeTagIds([]);
-  const onBack = () => setView("dashboard");
+  const onBack = () => goToCleanView("dashboard");
   const onRefresh = () => { void loadProducts(selectedTagId as any, selectedSourceSite, excludeTagIds); void loadTagsStats(); void loadSourceWebsitesStats(); };
   const onSelectAll = () => { setSelectedTagId(""); setSelectedSourceSite(""); setExcludeTagIds([]); };
   const onSelectSite = (siteName: string) => { setSelectedSourceSite(siteName); setSelectedTagId(""); };
@@ -151,12 +162,12 @@ function App() {
           <h1>Interesting Items</h1>
         </div>
         <nav className="app-nav">
-          {/* Dashboard = elenco completo: entrando da qui si azzera il filtro tag,
-              che appartiene alla vista Tags, altrimenti resterebbe applicato. */}
-          <button className={`button ${view === "dashboard" ? "primary" : "secondary"}`} onClick={() => { setView("dashboard"); setSelectedTagId(""); }}>Dashboard</button>
+          {/* Dashboard e Merge sono viste "pulite": entrando si azzerano tutti i
+              filtri (tag, sito, tag esclusi, ricerca) e si ricarica una volta sola. */}
+          <button className={`button ${view === "dashboard" ? "primary" : "secondary"}`} onClick={() => goToCleanView("dashboard")}>Dashboard</button>
           <button className={`button ${view === "tags" ? "primary" : "secondary"}`} onClick={() => setView("tags")}>Tags</button>
           <button className={`button ${view === "sources" ? "primary" : "secondary"}`} onClick={() => setView("sources")}>Sources</button>
-          <button className={`button ${view === "merge" ? "primary" : "secondary"}`} onClick={() => setView("merge")}>Merge</button>
+          <button className={`button ${view === "merge" ? "primary" : "secondary"}`} onClick={() => goToCleanView("merge")}>Merge</button>
           <button className="button primary" onClick={() => setCreating(true)}>Nuovo prodotto</button>
         </nav>
       </header>
