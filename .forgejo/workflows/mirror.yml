@@ -7,6 +7,13 @@ on:
   schedule:
     - cron: "0 4 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: >-
+          Allinea GitHub al locale anche quando GitHub e' piu' avanti
+          (force push). Solo quando la storia locale e' quella giusta.
+        type: boolean
+        default: false
 
 jobs:
   mirror:
@@ -31,7 +38,13 @@ jobs:
           echo "commit locale: ${LOCAL:0:7}"
 
           git remote add github "$URL"
-          git push github HEAD:main
+          FORCE="${{ inputs.force }}"
+          if [ "${FORCE:-false}" = "true" ]; then
+            echo "::warning::force: GitHub verra' allineato al commit locale, perdendo i commit solo remoti"
+            git push --force github HEAD:main
+          else
+            git push github HEAD:main
+          fi
           git push github --tags
 
           REMOTE="$(git ls-remote "$URL" refs/heads/main | awk '{print $1}')"
